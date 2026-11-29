@@ -9,3 +9,4 @@ Files and usage:
  - inventory.asm: Contains the functions in regards to items, armor, weapons, etc.
  - util.asm: Contains helper functions such as Random number generation.
  - enemy.asm: Contains the functions regarding the enemy such as their stats and behavior. 
+ - mechanics.asm: Contains the functions regarding the special gimmick of the game progressively removing mechanics per unit time (in this case, per enemy kill)
