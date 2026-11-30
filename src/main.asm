@@ -4,16 +4,14 @@ define(x30, lr)
                 .data
 intro_fmt:      .string "Welcome to Dungeon RPG!\nEnter 1 to start!"
 enemy_encounter_fmt: .string "Enemy encountered!\nHealth: %ld\n"
-choices_fmt:    .string "1) Attack\n
-                        2) Heal\n
-                        3) Run\n"
+choices_fmt:    .string "1) Attack\n 2) Heal\n 3) Run\n"
 fmt_in:         .string "%ld"
 invalid_fmt:    .string "Invalid Choice\n"
 run_fmt:        .string "Player decided to run\n"
 enemy_dead_fmt: .string "Enemy has died\n"
 player_dead_fmt:    .string "Player has died. Game over!\n"
 player_win_fmt: .string "You have won the game!\n"
-heal_prompt_fmt: .string "Which potion would you like to use (1-4): ?
+heal_prompt_fmt: .string "Which potion would you like to use (1-4): "
 
         .text
         .balign 4
@@ -45,11 +43,13 @@ main:
         bl      printf
 
         ldr     x0, =fmt_in
+        add x1, fp, 40 //x1 = fp + 40
         bl      scanf
         
         //Check if player starts
         // if 1 (valid input) branch to create_enemy, else print invalid and branch back
-        cmp     w0, 1
+        ldr x9, [fp, 40] //load user input from stack
+        cmp     w0, 1 
         b.eq    create_enemy
         bl      invalid
 
@@ -69,6 +69,7 @@ create_enemy:
     mov     x20, x0         // Set x20 to enemy health
 
     ldr     x0, =enemy_encounter_fmt
+    mov x1, x20 
     bl      printf
 
     b       game_loop
@@ -94,6 +95,7 @@ game_loop:
     bl      printf
 
     ldr     x0, =fmt_in
+    add x1, fp, 40 //x1 = fp + 40
     bl      scanf
 
     /* Choice comparision
@@ -101,12 +103,14 @@ game_loop:
         2 = heal -> branch to heal
         3 = run -> branch to heal
      */
+
+    ldr w0, [fp, 40] //load user input
     cmp     w0, 1
-    bl      combat_loop
+    b.eq     main_player_attack
     cmp     w0, 2
-    bl      heal
+    b.eq      heal
     cmp     w0, 3
-    bl      run
+    b.eq      run
 
     b       game_loop //Branch back to main if choice invalid
 
@@ -120,14 +124,28 @@ game_loop:
             - if alive -> branch to game_loop
             - if dead -> branch to game_over
  */
-combat_loop:
-    //set x0 = enemy health, check if alive
-    mov     x0, x20
-    bl      is_enemy_alive
+main_player_attack:
+    mov x0, x19 //x0 = enemy type
+    mov     x1, x20 //x1 = enemy health
+    bl combat_player_attack
+    mov x20, x0 //x20 = new enemy health
+
+    mov x0, x20 //x0 = enemy health
+    bl is_enemy_alive
     cmp     w0, 0
     b.le    enemy_dead //If enemy health <= 0, go to enemy_dead
 
-    bl      combat_player_attack
+    b main_enemy_attack
+
+main_enemy_attack:
+    mov x0, x19 //x0 = enemy type
+    bl combat_enemy_attack
+
+    bl is_player_alive
+    cmp x0, 1 
+    b.ne game_over
+    b game_loop
+
 
 /* Run option
     - branch to game_loop: generate new enemy?
@@ -145,7 +163,7 @@ run:
         - change stats
  */
 heal:
-    add x9, fp, 40 //get address at fp + 40
+    add x1, fp, 40 //get address at fp + 40
     ldr x0, =heal_prompt_fmt
     bl scanf //fp + 40 = bag slot num
 
@@ -153,7 +171,7 @@ heal:
     cmp w9, 4 
     b.gt heal //if user input is greater than 4, get input again
     cmp w9, 1
-    b.lt //if user input is less than 1, get input again
+    b.lt heal //if user input is less than 1, get input again
     
     bl combat_player_heal
     b main_enemy_attack
@@ -186,7 +204,7 @@ game_over:
     - Player has won
  */
 game_won:
-    ldr     x0, =player_won_fmt
+    ldr     x0, =player_win_fmt
     bl      printf
 
     b       game_done

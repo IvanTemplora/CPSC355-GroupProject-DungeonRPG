@@ -1,5 +1,4 @@
-define(fp, x29)
-define(lr, x30)
+
 
 // Player Stats
 .global player_max_health
@@ -266,7 +265,7 @@ player_level_up:
     str     w10, [x9]
 
     mov     w1, w10
-    ldr     x0, =level_up_fmt:
+    ldr     x0, =level_up_fmt
     bl      printf
 
     ldp     fp, lr, [sp], 16
