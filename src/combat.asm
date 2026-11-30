@@ -112,12 +112,15 @@ stp x29, x30, [sp, -16]!
 mov x29, sp
 
 bl bag_use_potion //assume slot number is in x0
-bl player_heal //currently does not exist
+mov x9, -1
+mul x0, x0, x9 //x0 = -(health healed by potion)
+bl player_take_damage //player_take_damage uses sub, so health - (-(health bonus)) = health + health bonus
 
 bl get_player_curr_health
 mov w1, w0 //w1 = player current health
 ldr x0, =player_heal_fmt
 bl printf
+
 
 ldp x29, x30, [sp], 16
 ret

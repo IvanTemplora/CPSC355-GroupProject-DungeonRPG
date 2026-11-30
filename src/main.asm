@@ -13,6 +13,7 @@ run_fmt:        .string "Player decided to run\n"
 enemy_dead_fmt: .string "Enemy has died\n"
 player_dead_fmt:    .string "Player has died. Game over!\n"
 player_win_fmt: .string "You have won the game!\n"
+heal_prompt_fmt: .string "Which potion would you like to use (1-4): ?
 
         .text
         .balign 4
@@ -144,6 +145,19 @@ run:
         - change stats
  */
 heal:
+    add x9, fp, 40 //get address at fp + 40
+    ldr x0, =heal_prompt_fmt
+    bl scanf //fp + 40 = bag slot num
+
+    ldr w9, [fp, 40] //load user input
+    cmp w9, 4 
+    b.gt heal //if user input is greater than 4, get input again
+    cmp w9, 1
+    b.lt //if user input is less than 1, get input again
+    
+    bl combat_player_heal
+    b main_enemy_attack
+
 
 /* Player has killed enemy
     - Increment kill counter
