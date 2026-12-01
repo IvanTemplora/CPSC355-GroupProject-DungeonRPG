@@ -2,32 +2,11 @@
 enemy_dmg_fmt: .string "The %s was hit. It's health is now %d.\n"
 player_dmg_fmt: .string "The %s's attack lands. Your health is now %d.\n"
 player_heal_fmt: .string "You used a potion to heal yourself. Your health is now %d.\n"
-
-enemy_alive: .byte 0 //flag for enemy being alive
-player_alive: .byte 0 //flag for enemy being dead
-player_flee: .byte 0 //flag for player fleeing
-
+enemy_drop_worse_fmt: .string "The downed enemy has dropped something. But it is no better than what you have, so you leave it.\n"
+enemy_drop_fmt: .string "The downed enemy has dropped a %s. You have equipped it.\n"
+enemy_drop_potion: .string "The downed enemy has dropped a potion.\n"
 
 .text
-
-//Takes an enemy's health and updates combat relevant flags
-.balign 4
-.global update_flags
-update_flags:
-stp x29, x30, [sp, -16]!
-mov x29, sp
-
-bl is_enemy_alive //assume x0 = enemy's health when subroutine is called
-ldr x9, =enemy_alive
-strb w0, [x9] //set enemy_alive flag
-
-bl player_alive 
-ldr x9, =player_alive
-strb w0, [x9] //set player_alive flag, x0 = whether player is alive or not
-
-mov x0, 0
-ldp x29, x30, [sp], 16
-ret
 
 //Takes an enemy type, and determines the amount of damage done to the player (including reductions based on armor bonus). Print's player's new health
 //called combat_enemy_attack to avoid naming with collision with subroutine in enemy.asm
@@ -126,7 +105,7 @@ ldp x29, x30, [sp], 16
 ret
 
 //Checks status flags and determines if combat is over. Returns 1 if either enemy is dead or player is dead, 0 otherwise
-.balign 4
+/*.balign 4
 .global is_combat_over
 is_combat_over:
 ldr x9, =enemy_alive
@@ -138,4 +117,135 @@ ldrb w11, [x9] //w11 = is player alive
 and w9, w10, w11 //x9 = player_alive & enemy_alive
 mvn w0, w9 //w0 = ~(player_alive & enemy_alive)
 
+ret*/
+
+//takes the number of enemies killed, the type of the last killed enemy and generates a reward
+.balign 4
+.global generate_reward
+generate_reward:
+stp x29, x30, [sp, -48]!
+mov x29, sp
+
+str x19, [x29, 16] //store x19 on stack
+mov x19, x0 //x19 = enemies kill
+str x20, [x29, 24] //store x20 on stack
+mov x20, x1 //x20 = type of last killed Enemy
+str x21, [x29, 32] //store x21 on stack
+
+mov x9, 8
+udiv x21, x19, x9 //number of enemies killed / 8
+msub x21, x9, x21, x19 //remainder of enemies killed / 8
+
+cmp x21, 7
+b.ne remainder_not_eq_seven
+bl generate_weapon
+
+b body_done
+remainder_not_eq_seven:
+cmp x21, 5
+b.ne remainder_not_eq_five
+bl generate_armour
+
+b body_done
+remainder_not_eq_five:
+cmp x21, 3
+b.ne body_done
+bl generate_potion
+
+body_done:
+
+ldr x19, [x29, 16] //restore x19 
+ldr x20, [x29, 24] //restore x20
+ldr x21, [x29, 32] //restore x21
+
+ldp x29, x30, [sp], 48
 ret
+
+//Generates a weapon and equips it if it is better than what the player has
+.balign 4
+.global generate_weapon
+generate_weapon:
+stp x29, x30, [sp, -32]!
+mov x29, sp
+bl loot_weapon
+str w0, [x29, 16] //store looted weapon
+
+bl get_equipped_weapon
+str w0, [x29, 20] //store currently equipped weapon
+ldr w0, [x29, 16] //load looted weapon
+bl equip_armour_if_better //w0 = weapon now currently worn by player
+
+ldr w9, [x29, 20] //load previously equipped weapon
+cmp w0, w9
+b.eq did_not_equip_armor //if player is using the same weapon, drop was worse than what they had
+
+bl get_weapon_name
+mov x1, x0 //x1 = weapon name
+ldr x0, =enemy_drop_fmt
+bl printf
+b weapon_generate_done
+
+did_not_equip_weapon:
+ldr x0, =enemy_drop_worse_fmt
+bl printf
+
+weapon_generate_done:
+
+ldp x29, x30, [sp], 32
+ret
+
+//generates new armour and equips it if it is better than what the player has
+.balign 4
+.global generate_armour
+generate_armour:
+stp x29, x30, [sp, -32]!
+mov x29, sp
+
+bl loot_armour
+str w0, [x29, 16] //store looted armor
+
+bl get_equipped_armour
+str w0, [x29, 20] //store currently equipped armor
+
+ldr w0, [x29, 16] //load looted armor
+bl equip_armour_if_better //w0 = armor now currently worn by player
+
+ldr w9, [x29, 20] //load previously equipped armor
+cmp w0, w9
+b.eq did_not_equip_armor //if player is wearing the same armor, drop was worse than what they had
+
+bl get_armour_name
+mov x1, x0 //x1 = armour name
+ldr x0, =enemy_drop_fmt
+bl printf
+b armor_generate_done
+
+did_not_equip_armor:
+ldr x0, =enemy_drop_worse_fmt
+bl printf
+
+armor_generate_done:
+
+
+ldp x29, x30, [sp], 32
+ret
+
+//generates a potion and adds it to the player's bag if the player has space
+.balign 4
+.global generate_potion
+generate_potion:
+stp x29, x30, [sp, -32]!
+mov x29, sp
+
+ldr x0, =enemy_drop_potion
+bl printf
+
+bl loot_potion
+bl offer_potion
+
+
+ldp x29, x30, [sp], 32
+ret
+
+
+

@@ -8,7 +8,7 @@ choices_fmt:    .string "1) Attack\n 2) Heal\n 3) Run\n"
 fmt_in:         .string "%ld"
 invalid_fmt:    .string "Invalid Choice\n"
 run_fmt:        .string "Player decided to run\n"
-enemy_dead_fmt: .string "Enemy has died\n"
+enemy_dead_fmt: .string "\nEnemy has died\n"
 player_dead_fmt:    .string "Player has died. Game over!\n"
 player_win_fmt: .string "You have won the game!\n"
 heal_prompt_fmt: .string "Which potion would you like to use (1-4): "
@@ -163,6 +163,7 @@ run:
         - change stats
  */
 heal:
+    bl bag_print
     add x1, fp, 40 //get address at fp + 40
     ldr x0, =heal_prompt_fmt
     bl scanf //fp + 40 = bag slot num
@@ -188,6 +189,10 @@ enemy_dead:
 
     ldr     x0, =enemy_dead_fmt
     bl      printf
+
+    mov x0, x21 //pass in enemies killed
+    mov x1, x19 //pass in latest enemy type
+    bl generate_reward
 
     b       create_enemy
 
