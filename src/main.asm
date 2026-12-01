@@ -47,6 +47,7 @@ main:
         bl      scanf
         
         //Check if player starts
+check_player_start:
         // if 1 (valid input) branch to create_enemy, else print invalid and branch back
         ldr x9, [fp, 40] //load user input from stack
         cmp     w0, 1 
@@ -79,7 +80,7 @@ create_enemy:
 invalid:
     ldr     x0, =invalid_fmt
     bl      printf
-    ret
+    b check_player_start
 
 /* Game start loop
     - generate enemy
