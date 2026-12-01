@@ -1,5 +1,4 @@
 
-
 // Player Stats
 .global player_max_health
 .global player_current_health
@@ -102,7 +101,7 @@ get_player_max_health:
     ret
 
 // Returns base player damage + weapon damage
-.extern get_weapon_damage
+.global get_weapon_damage
 get_player_damage:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
@@ -125,7 +124,7 @@ get_player_damage:
     ret
 
 // returns base player defence + armour defence
-.extern get_armour_value
+.global get_armour_value
 get_player_defence:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
@@ -184,7 +183,7 @@ player_heal:
 
     ret
 
-.extern get_weapon_name
+.global get_weapon_name
 player_change_weapon:
     cmp     w0, 3
     b.hi    invalid_weapon_id
@@ -210,7 +209,7 @@ invalid_weapon_id:
     mov     w0, -1
     ret
 
-.extern get_armour_name
+.global get_armour_name
 player_change_armour:
     cmp     w0, 3
     b.hi    invalid_armour_id

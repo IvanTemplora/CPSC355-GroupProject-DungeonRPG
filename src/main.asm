@@ -1,98 +1,227 @@
-.data
-enemy1: .string "enemy1"
-enemy2: .string "enemy2"
-enemy3: .string "enemy3"
-enemy4: .string "enemy4"
-enemy5: .string "enemy5"
-enemy6: .string "enemy6"
-enemy7: .string "enemy7"
-enemy8: .string "enemy8"
+define(fp, x29)
+define(lr, x30)
 
-.balign 8
-enemies: .dword enemy1, enemy2, enemy3, enemy4, enemy5, enemy6, enemy7, enemy8 //contains addresses for all enemy names; used to print enemy names
+                .data
+intro_fmt:      .string "Welcome to Dungeon RPG!\nEnter 1 to start!"
+enemy_encounter_fmt: .string "Enemy encountered!\nHealth: %ld\n"
+choices_fmt:    .string "1) Attack\n 2) Heal\n 3) Run\n"
+fmt_in:         .string "%ld"
+invalid_fmt:    .string "Invalid Choice\n"
+run_fmt:        .string "Player decided to run\n"
+enemy_dead_fmt: .string "\nEnemy has died\n"
+player_dead_fmt:    .string "Player has died. Game over!\n"
+player_win_fmt: .string "You have won the game!\n"
+heal_prompt_fmt: .string "Which potion would you like to use (1-4): "
 
-enemy_types = 8
-
-.text
-.balign 4
-
-.global generate_enemy
-generate_enemy:
-    stp x29, x30, [sp, -16]!
-    mov x29, sp
-
-    mov x0, enemy_types //x0 = n
-    bl get_rand_num_under_n
-
-    //x0 should be the random number, so no need to set it to anything else
-    ldp x29, x30, [sp], 16
-    ret
-
-.global get_enemy_name
-//takes an enemy type and returns the address to it's name as a string
-get_enemy_name:
-    mov x9, x0 //x9 = enemy type
-    ldr x10, =enemies //x10 = address of name addresses
-    ldr x0, [x10, x9, lsl 3] // x0 = address of string at enemy type
-    ret
-
-.global enemy_attack
-//Takes an enemy type, and an armor type/bonus and returns the damage done by the enemy
-enemy_attack:
-stp x29, x30, [sp, -32]!
-mov x29, sp
-
-str x0, [x29, 16] //store enemy type at fp + 16
-str x1, [x29, 20] //store armor bonus at fp + 20
-
-//sample way for getting damage, not set in stone
-mov x0, 5 //base damage max
-bl get_rand_num_under_n
-
-ldr w10, [x29, 16]//load enemy type from fp + 16
-mov w9, 2
-udiv w10, w10, w9  //w10 =enemy type / w9
-add w0, w10, 1 // w0 = base damage + (enemy_type) / w9 + 1
-
-ldr w10, [x29, 20] //load armor bonus from fp + 16
-sub w0, w0, w10
-
-cmp w0, 0 // w0 < 0
-csel w0, wzr, w0, lt //w0 = (w0 < 0) ? 0 : w0, ensures that negative damage is not dealt
-ldp x29, x30, [sp], 32
-ret
-
-.global get_max_health
-//Takes an enemy type and returns the initial max health of the enemy
-get_max_health:
-    mov x9, 3
-    mul x0, x9, x0 //x0 = enemy type * multiplier
-    add x0, x0, 2 //enemy type * multiplier + bonus = health
-    ret //max_health in x0
-
-.global take_damage
-//takes an enemy type, its health and damage done by the player. Applies damage - enemy's armor bonus and returns the new health
-take_damage:
-    //get armor bonus
-    mov w9, 2
-    udiv w10, w0, w9 //enemy_type / divisor = armor bonus
-
-    sub x9, x2, x10 //player damage - armor bonus = total damage
-    cmp x9, 0 //total damage < 0
-    csel x9, xzr, x9, lt //x9 = (x9 < 0) ? 0 : x9, if total damage < 0, total damage = 0
-
-    //take health
-    sub x1, x1, x9 //enemy health - total damage = new enemy health
-    cmp x1, 0 //new health < 0
-    csel x1, xzr, x1, lt //if new health < 0, then new health = 0, else new health = new health
-    mov x0, x1 //return new health
-    ret
+        .text
+        .balign 4
+        .global main
+/* Introduce game
+    - Initialize player
+    - Initialize kill counter
     
-.global is_enemy_alive
-//takes an enemy's health and returns a 1 if the health is greater than 0, 0 otherwise
-is_enemy_alive:
-cmp x0, 0 //x0 == 0
-mov x9, 1 //flag value for enemy being alive
-csel x0, xzr, x9, eq //x0 = (x0 == 0) ? 0 : 1
-ret
+    - Callee-Saved Register
+        - x19 = Current enemy
+        - x20 = Current Enemy Health
+        - x21 = Kill Counter
+ */
+main:
+        stp     x29, x30, [sp, -64]!
+        mov     x29, sp
 
+        str     x19, [fp, 16] // Current Enemy
+        str     x20, [fp, 24] // Current Enemy Health
+        str     x21, [fp, 32] // Kill Counter
+
+
+        //Initialize Player
+        bl      player_init
+        mov     x21, #0
+
+        //print intro
+        ldr     x0, =intro_fmt
+        bl      printf
+
+        ldr     x0, =fmt_in
+        add x1, fp, 40 //x1 = fp + 40
+        bl      scanf
+        
+        //Check if player starts
+        // if 1 (valid input) branch to create_enemy, else print invalid and branch back
+        ldr x9, [fp, 40] //load user input from stack
+        cmp     w0, 1 
+        b.eq    create_enemy
+        bl      invalid
+
+        b       main
+
+/* Initialize enemy
+ */
+create_enemy:
+
+    // Generate enemy
+    bl      generate_enemy
+    mov     x19, x0         //Set x19 to the enemy generated (x0)
+
+    //Get Enemy health
+    mov     x0, x19
+    bl      get_max_health
+    mov     x20, x0         // Set x20 to enemy health
+
+    ldr     x0, =enemy_encounter_fmt
+    mov x1, x20 
+    bl      printf
+
+    b       game_loop
+
+/* subroutine for invalid input
+ */
+invalid:
+    ldr     x0, =invalid_fmt
+    bl      printf
+    ret
+
+/* Game start loop
+    - generate enemy
+    - ask for choice
+        - Attack -> branch to combat_loop
+        - Run -> branch to run
+        - Heal -> branch to heal
+ */
+game_loop:
+
+    //Give options
+    ldr     x0, =choices_fmt
+    bl      printf
+
+    ldr     x0, =fmt_in
+    add x1, fp, 40 //x1 = fp + 40
+    bl      scanf
+
+    /* Choice comparision
+        1 = attack -> branch to combat_loop
+        2 = heal -> branch to heal
+        3 = run -> branch to heal
+     */
+
+    ldr w0, [fp, 40] //load user input
+    cmp     w0, 1
+    b.eq     main_player_attack
+    cmp     w0, 2
+    b.eq      heal
+    cmp     w0, 3
+    b.eq      run
+
+    b       game_loop //Branch back to main if choice invalid
+
+/* Combat loop (if attack is chosen)
+    - Check if enemy dead
+        - If dead -> branch to enemy_dead
+            - level up?
+    - Attack if enemy not dead -> continue in combat_loop
+        - Calculate damage and change player stats
+        - Check player alive or not
+            - if alive -> branch to game_loop
+            - if dead -> branch to game_over
+ */
+main_player_attack:
+    mov x0, x19 //x0 = enemy type
+    mov     x1, x20 //x1 = enemy health
+    bl combat_player_attack
+    mov x20, x0 //x20 = new enemy health
+
+    mov x0, x20 //x0 = enemy health
+    bl is_enemy_alive
+    cmp     w0, 0
+    b.le    enemy_dead //If enemy health <= 0, go to enemy_dead
+
+    b main_enemy_attack
+
+main_enemy_attack:
+    mov x0, x19 //x0 = enemy type
+    bl combat_enemy_attack
+
+    bl is_player_alive
+    cmp x0, 1 
+    b.ne game_over
+    b game_loop
+
+
+/* Run option
+    - branch to game_loop: generate new enemy?
+ */
+run:
+    // Print run dialogue -> branch to create enemy (restart)
+    ldr     x0, =run_fmt
+    bl      printf
+
+    b       create_enemy
+
+
+/* Heal option
+    - Heal player
+        - change stats
+ */
+heal:
+    bl bag_print
+    add x1, fp, 40 //get address at fp + 40
+    ldr x0, =heal_prompt_fmt
+    bl scanf //fp + 40 = bag slot num
+
+    ldr w9, [fp, 40] //load user input
+    cmp w9, 4 
+    b.gt heal //if user input is greater than 4, get input again
+    cmp w9, 1
+    b.lt heal //if user input is less than 1, get input again
+    
+    bl combat_player_heal
+    b main_enemy_attack
+
+
+/* Player has killed enemy
+    - Increment kill counter
+    - Generate item as reward
+        - ask to take or leave
+    - branch back to game_loop
+ */
+enemy_dead:
+    add     x21, x21, #1
+
+    ldr     x0, =enemy_dead_fmt
+    bl      printf
+
+    mov x0, x21 //pass in enemies killed
+    mov x1, x19 //pass in latest enemy type
+    bl generate_reward
+
+    b       create_enemy
+
+/* Game Over
+    - Player has died
+ */
+game_over:
+    ldr     x0, =player_dead_fmt
+    bl      printf
+
+    b       game_done
+
+/* Game won
+    - Player has won
+ */
+game_won:
+    ldr     x0, =player_win_fmt
+    bl      printf
+
+    b       game_done
+
+/* Game Done
+ */
+game_done:
+        mov     x0, 0
+
+        ldr     x19, [fp, 16]
+        ldr     x20, [fp, 24]
+        ldr     x21, [fp, 32]
+
+        ldp     x29, x30, [sp], 64
+        ret
