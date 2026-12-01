@@ -65,17 +65,16 @@ ret
 .global get_max_health
 //Takes an enemy type and returns the initial max health of the enemy
 get_max_health:
-    mov x9, 3
+    mov x9, 13
     mul x0, x9, x0 //x0 = enemy type * multiplier
-    add x0, x0, 2 //enemy type * multiplier + bonus = health
+    add x0, x0, 10 //enemy type * multiplier + bonus = health
     ret //max_health in x0
 
 .global take_damage
 //takes an enemy type, its health and damage done by the player. Applies damage - enemy's armor bonus and returns the new health
 take_damage:
     //get armor bonus
-    mov w9, 2
-    udiv w10, w0, w9 //enemy_type / divisor = armor bonus
+    add w10, w0, 10 //enemy type + 10 = armor bonus
 
     sub x9, x2, x10 //player damage - armor bonus = total damage
     cmp x9, 0 //total damage < 0
