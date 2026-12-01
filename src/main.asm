@@ -4,7 +4,7 @@ define(lr, x30)
                 .data
 intro_fmt:      .string "Welcome to Dungeon RPG!\nEnter 1 to start!"
 enemy_encounter_fmt: .string "Enemy encountered!\nHealth: %ld\n"
-choices_fmt:    .string "1) Attack\n 2) Heal\n 3) Run\n"
+choices_fmt:    .string "1) Attack\n2) Heal\n3) Run\n'q') quit\n"
 fmt_in:         .string "%ld"
 invalid_fmt:    .string "Invalid Choice\n"
 run_fmt:        .string "Player decided to run\n"
@@ -38,6 +38,8 @@ main:
         bl      player_init
         mov     x21, #0
 
+        bl seed_rand //seed random number generator
+
         //print intro
         ldr     x0, =intro_fmt
         bl      printf
@@ -52,7 +54,7 @@ check_player_start:
         ldr x9, [fp, 40] //load user input from stack
         cmp     w0, 1 
         b.eq    create_enemy
-        bl      invalid
+        b      invalid
 
         b       main
 
@@ -106,6 +108,8 @@ game_loop:
      */
 
     ldr w0, [fp, 40] //load user input
+    cmp w0, 'q'
+    b.eq game_done
     cmp     w0, 1
     b.eq     main_player_attack
     cmp     w0, 2

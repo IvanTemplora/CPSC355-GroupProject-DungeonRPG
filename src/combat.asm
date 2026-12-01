@@ -1,5 +1,6 @@
 .data
 enemy_dmg_fmt: .string "The %s was hit. It's health is now %d.\n"
+player_did_no_dmg_fmt: .string "The enemy completely shrugged off the attack. It takes no damage.\n"
 player_dmg_fmt: .string "The %s's attack lands. Your health is now %d.\n"
 player_heal_fmt: .string "You used a potion to heal yourself. Your health is now %d.\n"
 enemy_drop_worse_fmt: .string "The downed enemy has dropped something. But it is no better than what you have, so you leave it.\n"
@@ -66,7 +67,11 @@ mov x0, x19 //pass in enemy type
 mov x1, x20 //pass in enemy health
 mov x2, x21 //pass in damage done by player
 bl take_damage //enemy take_damage
+mov x9, x20 //temporarily save old health in x9
 mov x20, x0 //x20 = new enemy health
+
+cmp x9, x20 
+b.eq enemy_took_no_dmg
 
 mov x0, x19 //pass in enemy type
 bl get_enemy_name //get address of enemy name as string
@@ -74,6 +79,13 @@ mov x1, x0//load enemy name as string
 ldr x0, =enemy_dmg_fmt
 mov x2, x20 // pass in new enemy health
 bl printf
+b player_attack_done
+
+enemy_took_no_dmg:
+ldr x0, =player_did_no_dmg_fmt
+bl printf
+
+player_attack_done:
 
 mov x0, x20 //return new enemy health
 ldr x19, [x29, 16] //restore x19
