@@ -195,6 +195,9 @@ enemy_dead:
     ldr     x0, =enemy_dead_fmt
     bl      printf
 
+    cmp     x21, #10        // check if player has killed 10 or more enemies, branch to game_won if yes
+    b.ge    game_won
+
     mov x0, x21 //pass in enemies killed
     mov x1, x19 //pass in latest enemy type
     bl generate_reward
