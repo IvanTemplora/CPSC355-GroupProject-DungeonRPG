@@ -1,5 +1,9 @@
-define(fp, x29)
-define(lr, x30)
+<<<<<<< Updated upstream
+=======
+/* Player.asm file - Created by Ivan Templora
+    Stores all things relating to the player, including stats and getter functions.
+ */
+>>>>>>> Stashed changes
 
 // Player Stats
 .global player_max_health
@@ -19,6 +23,7 @@ define(lr, x30)
 .global player_change_weapon
 .global player_change_armour
 .global player_level_up
+.global player_heal
 
 .global is_player_alive
 
@@ -29,8 +34,8 @@ player_current_health:  .word 100   // Starting Current health = 100
 player_base_damage:     .word 12    // Starting base damage = 12
 player_level:           .word 1     // Starting player level = 1
 player_base_defence:    .word 0     // Starting base defenece = 0
-player_weapon:          .word 0     
-player_armour:          .word 0
+player_weapon:          .word 0     // 0 = weapon ID (fists)
+player_armour:          .word 0     // 0 = armour ID (no Armour)
 
 weapon_change_fmt:      .string "Weapon changed to %s\n"
 armour_change_fmt:      .string "Armour changed to %s\n"
@@ -103,11 +108,11 @@ get_player_max_health:
     ret
 
 // Returns base player damage + weapon damage
-.extern get_weapon_damage
+.global get_weapon_damage
 get_player_damage:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
-    str     w19, [sp, 16]
+    str     x19, [sp, 16]
 
     //Get base damage
     ldr     x9, =player_base_damage 
@@ -126,11 +131,11 @@ get_player_damage:
     ret
 
 // returns base player defence + armour defence
-.extern get_armour_value
+.global get_armour_value
 get_player_defence:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
-    str     w19, [sp, 16]
+    str     x19, [sp, 16]
 
     //Get base defence
     ldr     x9, =player_base_defence
@@ -164,34 +169,35 @@ player_take_damage:
     ldr     x9, =player_current_health // Load player current health
     ldr     w10, [x9]
 
-    sub    w10, w10, w0 //W11 = current health (w10) - damage dealth (w0)
+    sub    w10, w10, w0 //W10 = current health (w10) - damage dealth (w0)
     str    w10, [x9] //Load new health and return
     
+    mov     w0, w10
     ret
 
+//Input: W0 = health being added
+//Output: W0 = new player health
 player_heal:
     ldr     x9, =player_current_health
     ldr     w10, [x9]
-    add     w10, w10, w0
+    add     w10, w10, w0 //New health = current health + health being added
 
     ldr     x11, =player_max_health
     ldr     w11, [x11]
 
+    // Compares current health to max health
     cmp     w10, w11
-    csel    w10, w10, w11, le
+    csel    w10, w10, w11, le   //Sets the health returned to current health if it does not exceed max health. if Exceeding max health it will set return health to max health
 
     str     w10, [x9]
     mov     w0, w10
 
     ret
 
-.extern get_weapon_name
+.global get_weapon_name
 player_change_weapon:
     cmp     w0, 3
     b.hi    invalid_weapon_id
-
-    stp     fp, lr, [sp, -16]!
-    mov     fp, sp
 
     ldr     x9, =player_weapon // Load address of player_weapon into x9
     str     w0, [x9] //save address of new weapon from w0 into x9 (player_weapon)
@@ -204,20 +210,16 @@ player_change_weapon:
     bl      printf
 
     mov     w0, #0
-    ldp     fp, lr, [sp], 16
     ret
 
 invalid_weapon_id:
     mov     w0, -1
     ret
 
-.extern get_armour_name
+.global get_armour_name
 player_change_armour:
     cmp     w0, 3
     b.hi    invalid_armour_id
-
-    stp     fp, lr, [sp, -16]!
-    mov     fp, sp
 
     ldr     x9, =player_armour
     str     w0, [x9]
@@ -229,7 +231,6 @@ player_change_armour:
     bl      printf
 
     mov     w0, #0
-    ldp     fp, lr, [sp], 16
     ret
 
 invalid_armour_id:
@@ -237,8 +238,6 @@ invalid_armour_id:
     ret
 
 player_level_up:
-    stp     fp, lr, [sp, -16]!
-    mov     fp, sp
 
     ldr     x9, =player_max_health
     ldr     w10, [x9]
@@ -265,9 +264,10 @@ player_level_up:
     add     w10, w10, #1
     str     w10, [x9]
 
-    mov     w1, w10
-    ldr     x0, =level_up_fmt:
+    ldr     x9, =player_level
+    ldr     w1, [x9]
+    ldr     x0, =level_up_fmt
     bl      printf
 
-    ldp     fp, lr, [sp], 16
     ret
+

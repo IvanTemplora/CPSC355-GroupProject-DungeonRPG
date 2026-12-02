@@ -1,3 +1,16 @@
+// just setting up the asm file that i need
+// as the other files are already clogged
+
+// a bunch of stuff will probably explode more than once so i'll probably
+// have to test it bit by bit on its way in
+
+// or i could just put everything in since i have it already as i kinda tried
+// to put it together while waiting for the base game
+// and see if it works outright
+// then just do the above if it doesnt work lol
+
+// - - - - - - - -
+
 // mechanics.asm
 // removes game mechanics as turns pass
 // 
@@ -19,6 +32,17 @@
 // ---------------------------------------------------------------
 .data
 .balign 4
+//   mech_gate          w0 = mask. returns w0 = 1 if enabled.
+//                      if removed: prints its silly message, returns w0 = 0
+//   mech_enabled       w0 = mask. returns w0 = 1/0, prints nothing
+//   mech_remove        w0 = mask. clears those flags right now
+//   mech_get_flags     returns w0 = current flags word
+
+// ---------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------
+        .data
+        .balign 4
 // these three MUST stay in this order, back to back
 // code below reaches them as base+0, base+4, base+8
 mech_flags:     .word ALL_MECHS         // +0  one bit per mechanic, 1 = enabled
@@ -38,6 +62,7 @@ msg_flee:       .string "A moon princess in her pajamas says leaving is too much
 
         .balign 8
 mech_msgs:      .xword msg_heal, msg_flee
+mech_msgs:      .xword msg_items, msg_armor, msg_weapons, msg_flee, msg_block
 
 // ---------------------------------------------------------------
 // code
@@ -88,6 +113,9 @@ mech_remove:
 // void mech_advance_tick(void)
 // leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
 mech_advance_tick:
+// void mech_advance_turn(void)
+// leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
+mech_advance_turn:
         adrp    x9, mech_flags
         add     x9, x9, :lo12:mech_flags    // x9 -> flags (turn at +4, idx at +8)
 

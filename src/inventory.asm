@@ -120,8 +120,6 @@ FUNCTIONS:
         respawn mechanic or something) or if you just want to troll
         the player */
 
-define(fp, x29)
-define(lr, x30)
 define(table_address_reg, x9)
 define(bag_address_reg, x10)
 define(slot_index_reg, w11)

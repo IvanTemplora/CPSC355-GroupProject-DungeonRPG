@@ -1,18 +1,21 @@
 define(x29, fp)
 define(x30, lr)
 .include "mechanics.inc" // connect the mechanics constants to this file
+define(fp, x29)
+define(lr, x30)
+
                 .data
 intro_fmt:      .string "Welcome to Dungeon RPG!\nEnter 1 to start!"
 enemy_encounter_fmt: .string "Enemy encountered!\nHealth: %ld\n"
-choices_fmt:    .string "1) Attack\n
-                        2) Heal\n
-                        3) Run\n"
+choices_fmt:    .string "1) Attack\n2) Heal\n3) Run\n-1) quit\n"
 fmt_in:         .string "%ld"
 invalid_fmt:    .string "Invalid Choice\n"
 run_fmt:        .string "Player decided to run\n"
-enemy_dead_fmt: .string "Enemy has died\n"
+enemy_dead_fmt: .string "\nEnemy has died\n"
 player_dead_fmt:    .string "Player has died. Game over!\n"
 player_win_fmt: .string "You have won the game!\n"
+heal_prompt_fmt: .string "Which potion would you like to use (1-4): "
+potion_slot_fmt: .string "%d"
 
         .text
         .balign 4
@@ -40,18 +43,23 @@ main:
         bl      mech_init // initialize mechanic flags
         mov     x21, #0
 
+        bl seed_rand //seed random number generator
+
         //print intro
         ldr     x0, =intro_fmt
         bl      printf
 
         ldr     x0, =fmt_in
+        add x1, fp, 40 //x1 = fp + 40
         bl      scanf
         
         //Check if player starts
+check_player_start:
         // if 1 (valid input) branch to create_enemy, else print invalid and branch back
-        cmp     w0, 1
+        ldr x9, [fp, 40] //load user input from stack
+        cmp     w0, 1 
         b.eq    create_enemy
-        bl      invalid
+        b      invalid
 
         b       main
 
@@ -69,6 +77,7 @@ create_enemy:
     mov     x20, x0         // Set x20 to enemy health
 
     ldr     x0, =enemy_encounter_fmt
+    mov x1, x20 
     bl      printf
 
     b       game_loop
@@ -78,7 +87,7 @@ create_enemy:
 invalid:
     ldr     x0, =invalid_fmt
     bl      printf
-    ret
+    b check_player_start
 
 /* Game start loop
     - generate enemy
@@ -94,19 +103,24 @@ game_loop:
     bl      printf
 
     ldr     x0, =fmt_in
+    add x1, fp, 40 //x1 = fp + 40
     bl      scanf
 
     /* Choice comparision
         1 = attack -> branch to combat_loop
         2 = heal -> branch to heal
-        3 = run -> branch to heal
+        3 = run -> branch to run
      */
+
+    ldr w0, [fp, 40] //load user input
+    cmp w0, -1
+    b.eq game_done
     cmp     w0, 1
-    bl      combat_loop
+    b.eq     main_player_attack
     cmp     w0, 2
-    bl      heal
+    b.eq      heal
     cmp     w0, 3
-    bl      run
+    b.eq      run
 
     b       game_loop //Branch back to main if choice invalid
 
@@ -120,14 +134,28 @@ game_loop:
             - if alive -> branch to game_loop
             - if dead -> branch to game_over
  */
-combat_loop:
-    //set x0 = enemy health, check if alive
-    mov     x0, x20
-    bl      is_enemy_alive
+main_player_attack:
+    mov x0, x19 //x0 = enemy type
+    mov     x1, x20 //x1 = enemy health
+    bl combat_player_attack
+    mov x20, x0 //x20 = new enemy health
+
+    mov x0, x20 //x0 = enemy health
+    bl is_enemy_alive
     cmp     w0, 0
     b.le    enemy_dead //If enemy health <= 0, go to enemy_dead
 
-    bl      combat_player_attack
+    b main_enemy_attack
+
+main_enemy_attack:
+    mov x0, x19 //x0 = enemy type
+    bl combat_enemy_attack
+
+    bl is_player_alive
+    cmp x0, 1 
+    b.ne game_over
+    b game_loop
+
 
 /* Run option
     - branch to game_loop: generate new enemy?
@@ -152,6 +180,25 @@ run:
  */
 heal:
 
+
+    bl bag_print
+    ldr x0, =heal_prompt_fmt
+    bl printf
+
+    add x1, fp, 40 //get address at fp + 40
+    ldr x0, =potion_slot_fmt
+    bl scanf //fp + 40 = bag slot num
+
+    ldr w9, [fp, 40] //load user input
+    cmp w9, 4 
+    b.gt heal //if user input is greater than 4, get input again
+    cmp w9, 1
+    b.lt heal //if user input is less than 1, get input again
+    
+    bl combat_player_heal
+    b main_enemy_attack
+
+
 /* Player has killed enemy
     - Increment kill counter
     - Generate item as reward
@@ -162,8 +209,18 @@ enemy_dead:
     bl      mech_advance_tick // advances mechanic removal system one tick per enemy killed
     add     x21, x21, #1
 
+    cmp     x21, #10        // check if player has killed 10 or more enemies, branch to game_won if yes
+    b.ge    game_won
+
     ldr     x0, =enemy_dead_fmt
     bl      printf
+
+    cmp     x21, #10        // check if player has killed 10 or more enemies, branch to game_won if yes
+    b.ge    game_won
+
+    mov x0, x21 //pass in enemies killed
+    mov x1, x19 //pass in latest enemy type
+    bl generate_reward
 
     b       create_enemy
 
@@ -180,7 +237,7 @@ game_over:
     - Player has won
  */
 game_won:
-    ldr     x0, =player_won_fmt
+    ldr     x0, =player_win_fmt
     bl      printf
 
     b       game_done
