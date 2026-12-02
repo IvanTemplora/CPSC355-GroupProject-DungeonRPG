@@ -112,9 +112,7 @@ mech_remove:
 // void mech_advance_tick(void)
 // leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
 mech_advance_tick:
-// void mech_advance_turn(void)
-// leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
-mech_advance_turn:
+
         adrp    x9, mech_flags
         add     x9, x9, :lo12:mech_flags    // x9 -> flags (turn at +4, idx at +8)
 
