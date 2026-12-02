@@ -1,3 +1,4 @@
+.include "mechanics.inc" // connect the mechanics constants to this file
 .data
 enemy_dmg_fmt: .string "The %s was hit. It's health is now %d.\n"
 player_did_no_dmg_fmt: .string "The enemy completely shrugged off the attack. It takes no damage.\n"
@@ -99,8 +100,16 @@ ret
 .balign 4
 .global combat_player_heal
 combat_player_heal:
-stp x29, x30, [sp, -16]!
+stp x29, x30, [sp, -32]! // uh to whomever is working on this part, i needed an extra 16 bits so i changed it from 16 to 32, lmk if something goes horrifically wrong
 mov x29, sp
+
+// check if you can heal
+str x0, [x29, 16]               // save the slot number
+mov w0, #MECH_HEAL              // load specific flag mask
+bl mech_gate                    // check mechanic via that flag, print funny message if it's 0
+cmp w0, #0 // check if flag is 0
+b.eq combat_heal_removed // if it's 0, skip healing
+ldr x0, [x29, 16] // put back what was there before (i.e restore slot number)
 
 bl bag_use_potion //assume slot number is in x0
 mov x9, -1
@@ -112,6 +121,8 @@ mov w1, w0 //w1 = player current health
 ldr x0, =player_heal_fmt
 bl printf
 
+combat_heal_removed: // nothing happens if healing isnt skipped, if it is skipped we well... skip healing
+ldp x29, x30, [sp], 32 // the str above was changed to 32 so changed accordingly
 
 ldp x29, x30, [sp], 16
 ret

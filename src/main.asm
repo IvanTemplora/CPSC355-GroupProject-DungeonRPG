@@ -1,3 +1,6 @@
+define(x29, fp)
+define(x30, lr)
+.include "mechanics.inc" // connect the mechanics constants to this file
 define(fp, x29)
 define(lr, x30)
 
@@ -37,6 +40,7 @@ main:
 
         //Initialize Player
         bl      player_init
+        bl      mech_init // initialize mechanic flags
         mov     x21, #0
 
         bl seed_rand //seed random number generator
@@ -157,6 +161,12 @@ main_enemy_attack:
     - branch to game_loop: generate new enemy?
  */
 run:
+    // check to see if you can run in the first place
+    mov     w0, #MECH_FLEE // load flag mask
+    bl      mech_gate // branch to check flag, also prints funny message if flag is 0
+    cmp     w0, #0 // is flag 0
+    b.eq    game_loop // if it's 0, skip running and branch
+
     // Print run dialogue -> branch to create enemy (restart)
     ldr     x0, =run_fmt
     bl      printf
@@ -196,6 +206,7 @@ heal:
     - branch back to game_loop
  */
 enemy_dead:
+    bl      mech_advance_tick // advances mechanic removal system one tick per enemy killed
     add     x21, x21, #1
 
     cmp     x21, #10        // check if player has killed 10 or more enemies, branch to game_won if yes

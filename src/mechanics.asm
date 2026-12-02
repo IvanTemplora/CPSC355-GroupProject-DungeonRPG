@@ -19,6 +19,19 @@
 // public interface (all .global, or nothing else can see it):
 //   mech_init          reset flags, turn counter, schedule position
 //   mech_advance_turn  call once per round; clears flags that are due
+//   mech_gate          w0 = mask, returns w0 = 1 if enabled.
+//                      if removed: prints its silly message, returns w0 = 0
+//   mech_enabled       w0 = mask, returns w0 = 1/0, prints nothing
+//   mech_remove        w0 = mask, clears those flags right now
+//   mech_get_flags     returns w0 = current flags word
+
+.include "mechanics.inc" // allows access to the shared constants
+
+// ---------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------
+.data
+.balign 4
 //   mech_gate          w0 = mask. returns w0 = 1 if enabled.
 //                      if removed: prints its silly message, returns w0 = 0
 //   mech_enabled       w0 = mask. returns w0 = 1/0, prints nothing
@@ -48,6 +61,7 @@ msg_heal:       .string "A contrary girl flipped your potions upside down. The b
 msg_flee:       .string "A moon princess in her pajamas says leaving is too much effort. Stay and play games! [You can no longer flee!]\n"
 
         .balign 8
+mech_msgs:      .xword msg_heal, msg_flee
 mech_msgs:      .xword msg_items, msg_armor, msg_weapons, msg_flee, msg_block
 
 // ---------------------------------------------------------------
@@ -96,6 +110,9 @@ mech_remove:
         str     w10, [x9]
         ret
 
+// void mech_advance_tick(void)
+// leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
+mech_advance_tick:
 // void mech_advance_turn(void)
 // leaf function: only uses caller-saved temporaries x9-x15 - no stack frame
 mech_advance_turn:
