@@ -7,6 +7,7 @@ player_heal_fmt: .string "You used a potion to heal yourself. Your health is now
 enemy_drop_worse_fmt: .string "The downed enemy has dropped something. But it is no better than what you have, so you leave it.\n"
 enemy_drop_fmt: .string "The downed enemy has dropped a %s. You have equipped it.\n"
 enemy_drop_potion: .string "The downed enemy has dropped a potion.\n"
+heal_empty_fmt: .string "You reach in your bag, but that slot is empty. You look kind of goofy. [Turn unused]\n"
 
 .text
 
@@ -97,6 +98,7 @@ ldp x29, x30, [sp], 48
 ret
 
 //Takes a bag slot number (1-4) and heals the player then prints the player's new health
+//Returns w0 = 1 if a potion was used, 0 if nothing happened (healing removed or empty slot)
 .balign 4
 .global combat_player_heal
 combat_player_heal:
@@ -108,10 +110,11 @@ str x0, [x29, 16]               // save the slot number
 mov w0, #MECH_HEAL              // load specific flag mask
 bl mech_gate                    // check mechanic via that flag, print funny message if it's 0
 cmp w0, #0 // check if flag is 0
-b.eq combat_heal_removed // if it's 0, skip healing
+b.eq combat_heal_removed // if it's 0, skip healing (w0 is already 0, so we return 0)
 ldr x0, [x29, 16] // put back what was there before (i.e restore slot number)
 
-bl bag_use_potion //assume slot number is in x0
+bl bag_use_potion //assume slot number is in x0, returns the health healed (0 if the slot was empty/invalid)
+cbz w0, combat_heal_empty // nothing to drink, tell the player and skip healing
 mov x9, -1
 mul x0, x0, x9 //x0 = -(health healed by potion)
 bl player_take_damage //player_take_damage uses sub, so health - (-(health bonus)) = health + health bonus
@@ -120,6 +123,13 @@ bl get_player_curr_health
 mov w1, w0 //w1 = player current health
 ldr x0, =player_heal_fmt
 bl printf
+mov w0, #1 // return 1 = a potion was used
+b combat_heal_removed // skip over the empty slot message
+
+combat_heal_empty:
+ldr x0, =heal_empty_fmt
+bl printf
+mov w0, #0 // return 0 = nothing happened
 
 combat_heal_removed: // nothing happens if healing isnt skipped, if it is skipped we well... skip healing
 ldp x29, x30, [sp], 32 // the str above was changed to 32 so changed accordingly
