@@ -62,7 +62,6 @@ msg_flee:       .string "A moon princess in her pajamas says leaving is too much
 
         .balign 8
 mech_msgs:      .xword msg_heal, msg_flee
-mech_msgs:      .xword msg_items, msg_armor, msg_weapons, msg_flee, msg_block
 
 // ---------------------------------------------------------------
 // code

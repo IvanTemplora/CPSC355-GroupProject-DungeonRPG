@@ -123,8 +123,6 @@ bl printf
 
 combat_heal_removed: // nothing happens if healing isnt skipped, if it is skipped we well... skip healing
 ldp x29, x30, [sp], 32 // the str above was changed to 32 so changed accordingly
-
-ldp x29, x30, [sp], 16
 ret
 
 
