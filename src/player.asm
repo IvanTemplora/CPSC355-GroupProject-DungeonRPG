@@ -105,7 +105,7 @@ get_player_max_health:
 get_player_damage:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
-    str     w19, [sp, 16]
+    str     x19, [sp, 16]
 
     //Get base damage
     ldr     x9, =player_base_damage 
@@ -128,7 +128,7 @@ get_player_damage:
 get_player_defence:
     stp     fp, lr, [sp, -32]!
     mov     fp, sp
-    str     w19, [sp, 16]
+    str     x19, [sp, 16]
 
     //Get base defence
     ldr     x9, =player_base_defence

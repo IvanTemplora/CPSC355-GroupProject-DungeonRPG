@@ -116,20 +116,6 @@ bl printf
 ldp x29, x30, [sp], 16
 ret
 
-//Checks status flags and determines if combat is over. Returns 1 if either enemy is dead or player is dead, 0 otherwise
-/*.balign 4
-.global is_combat_over
-is_combat_over:
-ldr x9, =enemy_alive
-ldrb w10, [x9] //w10 = is enemy alive
-
-ldr x9, =player_alive
-ldrb w11, [x9] //w11 = is player alive
-
-and w9, w10, w11 //x9 = player_alive & enemy_alive
-mvn w0, w9 //w0 = ~(player_alive & enemy_alive)
-
-ret*/
 
 //takes the number of enemies killed, the type of the last killed enemy and generates a reward
 .balign 4
@@ -144,23 +130,23 @@ str x20, [x29, 24] //store x20 on stack
 mov x20, x1 //x20 = type of last killed Enemy
 str x21, [x29, 32] //store x21 on stack
 
-mov x9, 8
-udiv x21, x19, x9 //number of enemies killed / 8
-msub x21, x9, x21, x19 //remainder of enemies killed / 8
+mov x9, 3
+udiv x21, x19, x9 //number of enemies killed / 3
+msub x21, x9, x21, x19 //remainder of enemies killed / 3
 
-cmp x21, 7
-b.ne remainder_not_eq_seven
+cmp x21, 2
+b.ne remainder_not_eq_first
 bl generate_weapon
 
 b body_done
-remainder_not_eq_seven:
-cmp x21, 5
-b.ne remainder_not_eq_five
+remainder_not_eq_first:
+cmp x21, 1
+b.ne remainder_not_eq_second
 bl generate_armour
 
 b body_done
-remainder_not_eq_five:
-cmp x21, 3
+remainder_not_eq_second:
+cmp x21, 0
 b.ne body_done
 bl generate_potion
 

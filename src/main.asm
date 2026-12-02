@@ -4,7 +4,7 @@ define(lr, x30)
                 .data
 intro_fmt:      .string "Welcome to Dungeon RPG!\nEnter 1 to start!"
 enemy_encounter_fmt: .string "Enemy encountered!\nHealth: %ld\n"
-choices_fmt:    .string "1) Attack\n2) Heal\n3) Run\n'q') quit\n"
+choices_fmt:    .string "1) Attack\n2) Heal\n3) Run\n-1) quit\n"
 fmt_in:         .string "%ld"
 invalid_fmt:    .string "Invalid Choice\n"
 run_fmt:        .string "Player decided to run\n"
@@ -12,6 +12,7 @@ enemy_dead_fmt: .string "\nEnemy has died\n"
 player_dead_fmt:    .string "Player has died. Game over!\n"
 player_win_fmt: .string "You have won the game!\n"
 heal_prompt_fmt: .string "Which potion would you like to use (1-4): "
+potion_slot_fmt: .string "%d"
 
         .text
         .balign 4
@@ -104,11 +105,11 @@ game_loop:
     /* Choice comparision
         1 = attack -> branch to combat_loop
         2 = heal -> branch to heal
-        3 = run -> branch to heal
+        3 = run -> branch to run
      */
 
     ldr w0, [fp, 40] //load user input
-    cmp w0, 'q'
+    cmp w0, -1
     b.eq game_done
     cmp     w0, 1
     b.eq     main_player_attack
@@ -168,9 +169,14 @@ run:
         - change stats
  */
 heal:
+
+
     bl bag_print
-    add x1, fp, 40 //get address at fp + 40
     ldr x0, =heal_prompt_fmt
+    bl printf
+
+    add x1, fp, 40 //get address at fp + 40
+    ldr x0, =potion_slot_fmt
     bl scanf //fp + 40 = bag slot num
 
     ldr w9, [fp, 40] //load user input
@@ -191,6 +197,9 @@ heal:
  */
 enemy_dead:
     add     x21, x21, #1
+
+    cmp     x21, #10        // check if player has killed 10 or more enemies, branch to game_won if yes
+    b.ge    game_won
 
     ldr     x0, =enemy_dead_fmt
     bl      printf

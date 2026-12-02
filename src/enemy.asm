@@ -64,8 +64,8 @@ bl get_rand_num_under_n
 
 ldr w10, [x29, 16]//load enemy type from fp + 16
 mov w9, 2
-mul w10, w10, w9 //w10 = enemy type * 3
-add w0, w0, w10 // w0 = base damage + enemy type * 3
+mul w10, w10, w9 //w10 = enemy type * 2
+add w0, w0, w10 // w0 = base damage + enemy type * 2
 
 ldr w10, [x29, 20] //load armor bonus from fp + 16
 sub w0, w0, w10
@@ -79,7 +79,7 @@ ret
 .global get_max_health
 //Takes an enemy type and returns the initial max health of the enemy
 get_max_health:
-    mov x9, 13
+    mov x9, 12
     mul x0, x9, x0 //x0 = enemy type * multiplier
     add x0, x0, 10 //enemy type * multiplier + bonus = health
     ret //max_health in x0
