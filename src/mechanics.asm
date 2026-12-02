@@ -1,17 +1,4 @@
-// just setting up the asm file that i need
-// as the other files are already clogged
-
-// a bunch of stuff will probably explode more than once so i'll probably
-// have to test it bit by bit on its way in
-
-// or i could just put everything in since i have it already as i kinda tried
-// to put it together while waiting for the base game
-// and see if it works outright
-// then just do the above if it doesnt work lol
-
-// - - - - - - - -
-
-// mechanics.asm
+// mechanics.asm - Created by Caleb Chan
 // removes game mechanics as turns pass
 // 
 // this function will hella clobber x0 - x2 and x9 - x15 last i checked
@@ -26,23 +13,11 @@
 //   mech_get_flags     returns w0 = current flags word
 
 .include "mechanics.inc" // allows access to the shared constants
-
 // ---------------------------------------------------------------
 // Data
 // ---------------------------------------------------------------
 .data
 .balign 4
-//   mech_gate          w0 = mask. returns w0 = 1 if enabled.
-//                      if removed: prints its silly message, returns w0 = 0
-//   mech_enabled       w0 = mask. returns w0 = 1/0, prints nothing
-//   mech_remove        w0 = mask. clears those flags right now
-//   mech_get_flags     returns w0 = current flags word
-
-// ---------------------------------------------------------------
-// Data
-// ---------------------------------------------------------------
-        .data
-        .balign 4
 // these three MUST stay in this order, back to back
 // code below reaches them as base+0, base+4, base+8
 mech_flags:     .word ALL_MECHS         // +0  one bit per mechanic, 1 = enabled
@@ -68,7 +43,7 @@ mech_msgs:      .xword msg_heal, msg_flee
 // ---------------------------------------------------------------
         .text
         .global mech_init
-        .global mech_advance_turn
+        .global mech_advance_tick
         .global mech_gate
         .global mech_enabled
         .global mech_remove
