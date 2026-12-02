@@ -28,7 +28,7 @@
     .balign 4
 player_max_health:      .word 100   // Starting Max health = 100
 player_current_health:  .word 100   // Starting Current health = 100
-player_base_damage:     .word 50    // Starting base damage = 12
+player_base_damage:     .word 1000    // Starting base damage = 12
 player_level:           .word 1     // Starting player level = 1
 player_base_defence:    .word 0     // Starting base defenece = 0
 player_weapon:          .word 0     // 0 = weapon ID (fists)
