@@ -27,7 +27,7 @@ mech_idx:       .word 0                 // +8  next schedule row to check
 // schedule rows: (killcount, mask to remove) - keep sorted by turn.
 mech_schedule:
         .word 4, MECH_FLEE
-        .word 8, MECH_HEAL
+        .word 6, MECH_HEAL
         .word 0xFFFFFFFF, 0 // sentinel, we should not be getting here at ALL
 
 // silly messages, order must match the bit positions in mechanics.inc.
