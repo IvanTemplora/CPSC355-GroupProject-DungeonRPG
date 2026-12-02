@@ -193,7 +193,10 @@ heal:
     cmp w9, 1
     b.lt heal //if user input is less than 1, get input again
     
+    mov w0, w9                 // pass in the slot the player typed
     bl combat_player_heal
+    cmp w0, 0
+    b.eq game_loop             // nothing was used... so no turn is spent
     b main_enemy_attack
 
 
