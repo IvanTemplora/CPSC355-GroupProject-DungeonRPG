@@ -32,6 +32,8 @@ mech_schedule:
 
 // silly messages, order must match the bit positions in mechanics.inc.
 // idk they're just here to be silly and add personality to the game lmao
+// i suppose if you wanna know who these are based off, have fun looking or ask/email
+// they're just from touhou project
 msg_heal:       .string "A contrary girl flipped your potions upside down. The bottles had no cap, so they spilled. She thinks that is hilarious. [You can no longer heal!]\n"
 msg_flee:       .string "A moon princess in her pajamas says leaving is too much effort. Stay and play games! [You can no longer flee!]\n"
 
