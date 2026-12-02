@@ -1,4 +1,4 @@
-// mechanics.inc
+// mechanics.inc - part of the mechanics portion of the code
 /*
     the reason why this file exists is because it would be a giant pain
     to include practically everything below in every single file that needs it
