@@ -62,7 +62,7 @@ player_init:
 
     //Damage
     ldr     x9, =player_base_damage
-    mov     w10, #12
+    mov     w10, #1000
     str     w10, [x9]
 
     //Defence
