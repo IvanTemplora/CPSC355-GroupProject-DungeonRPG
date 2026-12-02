@@ -24,10 +24,10 @@ mech_flags:     .word ALL_MECHS         // +0  one bit per mechanic, 1 = enabled
 mech_turn:      .word 0                 // +4  turns elapsed
 mech_idx:       .word 0                 // +8  next schedule row to check
 
-// schedule rows: (turn number, mask to remove) - keep sorted by turn.
+// schedule rows: (killcount, mask to remove) - keep sorted by turn.
 mech_schedule:
-        .word 5,  MECH_FLEE
-        .word 10, MECH_HEAL
+        .word 4, MECH_FLEE
+        .word 8, MECH_HEAL
         .word 0xFFFFFFFF, 0 // sentinel, we should not be getting here at ALL
 
 // silly messages, order must match the bit positions in mechanics.inc.
