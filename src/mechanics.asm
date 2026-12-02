@@ -32,13 +32,20 @@ mech_schedule:
 
 // silly messages, order must match the bit positions in mechanics.inc.
 // idk they're just here to be silly and add personality to the game lmao
-// i suppose if you wanna know who these are based off, have fun looking or ask/email
+// i suppose if you wanna know who these are based off, look for comments
 // they're just from touhou project
-msg_heal:       .string "A contrary girl flipped your potions upside down. The bottles had no cap, so they spilled. She thinks that is hilarious. [You can no longer heal!]\n"
-msg_flee:       .string "A moon princess in her pajamas says leaving is too much effort. Stay and play games! [You can no longer flee!]\n"
+msg_heal_1:     .string "A contrary girl flipped your potions upside down. The bottles had no cap, so they spilled. She thinks that is hilarious. [You can no longer heal!]\n" // seija kijin
+msg_heal_2:     .string "A girl with crystal wings is curious what happens when potions break. She breaks all of them, one at a time, and giggles. [You can no longer heal!]\n" // flandre scarlet
+msg_heal_3:     .string "A girl with mismatched wings waves a strange red and blue seed over your potions. Now nobody can tell if they heal or poison, and the label says only a question mark. [You can no longer heal!]\n" // nue houjuu
+msg_flee_1:     .string "A moon princess in her pajamas says leaving is too much effort. Stay and play games! [You can no longer flee!]\n" // kaguya houraisan
+msg_flee_2:     .string "A cheerful shrine maiden smiles and suggests you have more faith in yourself, and that you release your common sense. Surely you can find the courage to stay! [You can no longer flee!]\n" // sanae kochiya
+msg_flee_3:     .string "A small goddess in a hat with big eyes says she is too sleepy to chase you, so she asks the frogs to do it. There are a lot of frogs. [You can no longer flee!]\n" // suwako moriya
 
-        .balign 8
-mech_msgs:      .xword msg_heal, msg_flee
+// one row per mechanic (same order as the bits in mechanics.inc), MECH_MSG_VARIANTS entries per row
+// every row MUST have exactly MECH_MSG_VARIANTS entries or the lookup in mech_gate goes off the end
+        .equ    MECH_MSG_VARIANTS, 3
+mech_msgs:      .xword msg_heal_1, msg_heal_2, msg_heal_3     // row 0: MECH_HEAL
+                .xword msg_flee_1, msg_flee_2, msg_flee_3     // row 1: MECH_FLEE
 
 // ---------------------------------------------------------------
 // code
@@ -121,7 +128,7 @@ mech_advance_tick:
 // int mech_gate(int mask)
 // if enabled: returns 1. If removed: prints the matching message, returns 0.
 mech_gate:
-        stp     x29, x30, [sp, #-16]!       // we call printf, so save lr
+        stp     x29, x30, [sp, #-32]!       // we call printf and rand, so save lr (+ room to save the bit index)
         mov     x29, sp
 
         adrp    x9, mech_flags
@@ -132,6 +139,14 @@ mech_gate:
 
         rbit    w1, w0                      // reverse bits so clz finds lowest set bit
         clz     w1, w1                      // w1 = bit index of mask
+        str     w1, [x29, #16]              // keep it, the rand call below clobbers w1
+
+        mov     x0, #MECH_MSG_VARIANTS
+        bl      get_rand_num_under_n        // w0 = random number, 0 .. MECH_MSG_VARIANTS-1
+        ldr     w1, [x29, #16]              // w1 = bit index again
+        mov     w2, #MECH_MSG_VARIANTS
+        madd    w1, w1, w2, w0              // w1 = bit index * variants + random variant
+
         adrp    x2, mech_msgs
         add     x2, x2, :lo12:mech_msgs
         ldr     x0, [x2, w1, uxtw #3]       // x0 = mech_msgs[index]
@@ -142,5 +157,5 @@ mech_gate:
 .Lgate_on:
         mov     w0, #1
 .Lgate_ret:
-        ldp     x29, x30, [sp], #16
+        ldp     x29, x30, [sp], #32
         ret
