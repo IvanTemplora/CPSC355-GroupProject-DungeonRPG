@@ -1,9 +1,6 @@
-<<<<<<< Updated upstream
-=======
 /* Player.asm file - Created by Ivan Templora
     Stores all things relating to the player, including stats and getter functions.
  */
->>>>>>> Stashed changes
 
 // Player Stats
 .global player_max_health
