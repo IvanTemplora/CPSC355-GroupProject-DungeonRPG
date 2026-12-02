@@ -33,11 +33,8 @@
 // actual useful things start here
 // these are just placeholders that i think will be implemented
 
-        .equ MECH_ITEMS,    (1 << 0)    // inventory: using items
-        .equ MECH_ARMOR,    (1 << 1)    // inventory/player: armor
-        .equ MECH_WEAPONS,  (1 << 2)    // inventory: swapping weapons
-        .equ MECH_FLEE,     (1 << 3)    // combat: running away
-        .equ MECH_BLOCK,    (1 << 4)    // combat: blocking
+        .equ MECH_HEAL,  (1 << 0)    // combat: healing (potions)
+        .equ MECH_FLEE,  (1 << 1)    // main: running away
 
-        .equ MECH_COUNT,    5
-        .equ ALL_MECHS,     0b11111     // all five bits set
+        .equ MECH_COUNT, 2
+        .equ ALL_MECHS,  0b11 // two bits because there are two mechanics to track

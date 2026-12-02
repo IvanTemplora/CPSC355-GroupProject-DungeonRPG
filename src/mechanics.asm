@@ -39,19 +39,13 @@ mech_idx:       .word 0                 // +8  next schedule row to check
 // schedule rows: (turn number, mask to remove) - keep sorted by turn.
 mech_schedule:
         .word 5,  MECH_FLEE
-        .word 10, MECH_BLOCK
-        .word 15, MECH_ITEMS
-        .word 20, MECH_WEAPONS
-        .word 25, MECH_ARMOR
+        .word 10, MECH_HEAL
         .word 0xFFFFFFFF, 0 // sentinel, we should not be getting here at ALL
 
 // silly messages, order must match the bit positions in mechanics.inc.
 // idk they're just here to be silly and add personality to the game lmao
-msg_items:      .string "You reach into your bag... it is gone. Rude.\n"
-msg_armor:      .string "Your armor has left the chat.\n"
-msg_weapons:    .string "No more weapon swapping. Commit to the bit.\n"
-msg_flee:       .string "There is no escape.\n"
-msg_block:      .string "Blocking? Never heard of it.\n"
+msg_heal:       .string "A contrary girl flipped your potions upside down. The bottles had no cap, so they spilled. She thinks that is hilarious. [You can no longer heal!]\n"
+msg_flee:       .string "A moon princess in her pajamas says leaving is too much effort. Stay and play games! [You can no longer flee!]\n"
 
         .balign 8
 mech_msgs:      .xword msg_items, msg_armor, msg_weapons, msg_flee, msg_block
@@ -134,7 +128,7 @@ mech_advance_turn:
         ret
 
 // int mech_gate(int mask)
-// If enabled: returns 1. If removed: prints the matching message, returns 0.
+// if enabled: returns 1. If removed: prints the matching message, returns 0.
 mech_gate:
         stp     x29, x30, [sp, #-16]!       // we call printf, so save lr
         mov     x29, sp
