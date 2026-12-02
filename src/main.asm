@@ -1,5 +1,3 @@
-define(x29, fp)
-define(x30, lr)
 .include "mechanics.inc" // connect the mechanics constants to this file
 define(fp, x29)
 define(lr, x30)
